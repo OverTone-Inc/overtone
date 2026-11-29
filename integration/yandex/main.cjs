@@ -23,7 +23,6 @@ const discord = new Discord();
 const defaults = {
     enabled: false, locale: "ru", fromYnison: false, status: 0,
     hideBranding: false, showAlbum: true, showVersion: true, showSmallIcon: true,
-    showButtons: true, mergeLinks: true, showProjectButton: false, projectUrl: "",
     afkTimeout: 15, reconnect: 30, lyricsMode: "yandex", lookup: "exact",
     titleOnly: false, trackVersion: true,
 };
@@ -33,14 +32,6 @@ let nextRequest = 0;
 const text = (value) => typeof value === "string" ? value.trim().slice(0, 512) : "";
 const id = (value) => /^\d{1,30}$/.test(value) ? String(value) : "";
 const number = (value, maximum) => Number.isFinite(value) ? Math.max(0, Math.min(value, maximum)) : 0;
-function https(value) {
-    try {
-        const url = new URL(value);
-        return url.protocol === "https:" && !url.username && !url.password && url.port === "" && url.href.length <= 512
-            ? url.href : "";
-    } catch { return ""; }
-}
-
 function sanitize(input) {
     const result = {...defaults};
     for (const [key, value] of Object.entries(defaults)) {
@@ -53,7 +44,6 @@ function sanitize(input) {
     for (const [key, maximum] of [["afkTimeout", 30], ["reconnect", 300]]) {
         if (typeof input?.[key] === "number") result[key] = Math.round(number(input[key], maximum));
     }
-    result.projectUrl = https(input?.projectUrl);
     if (!discordAvailable) result.enabled = false;
     return result;
 }

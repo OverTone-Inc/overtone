@@ -236,13 +236,6 @@ const content = `
      <label class="row"><span>Маленькая иконка Overtone</span><input type="checkbox" role="switch" name="showSmallIcon"></label>
       <label class="row"><span>Скрывать статус после паузы<small>Минуты. 0 оставляет статус до смены трека.</small></span><input type="number" name="afkTimeout" min="0" max="30"></label>
      </div>
-     <div class="card">
-      <h3>Ссылки в профиле</h3>
-     <label class="row"><span>Кнопки-ссылки</span><input type="checkbox" role="switch" name="showButtons"></label>
-     <label class="row"><span>Одна ссылка для сайта и приложения</span><input type="checkbox" role="switch" name="mergeLinks"></label>
-     <label class="row"><span>Кнопка сайта проекта</span><input type="checkbox" role="switch" name="showProjectButton"></label>
-     <label class="row wrap"><span>Адрес сайта проекта</span><input type="url" name="projectUrl" placeholder="https://" autocomplete="off" maxlength="512"></label>
-     </div>
     </fieldset>
    </section>
    <section role="tabpanel" aria-labelledby="overtone-lyrics-tab" id="overtone-lyrics" hidden>
@@ -405,8 +398,6 @@ footer {
 @media (max-width: 500px) {
     .top, main, footer { padding-inline: 14px; }
     .tabs { margin-inline: 14px; }
-    .row.wrap { align-items: start; flex-direction: column; gap: 3px; }
-    .row.wrap input { max-width: 100%; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
@@ -484,9 +475,6 @@ function mount() {
         get("enabled").disabled = !settings.discordAvailable;
         shadow.querySelector("#overtone-rpc-fields").disabled = !get("enabled").checked || !settings.discordAvailable;
         shadow.querySelector("#overtone-lyrics-fields").disabled = get("lyricsMode").value === "yandex";
-        get("mergeLinks").disabled = !get("showButtons").checked;
-        get("showProjectButton").disabled = !get("showButtons").checked || !get("mergeLinks").checked;
-        get("projectUrl").disabled = get("showProjectButton").disabled || !get("showProjectButton").checked;
         get("titleOnly").disabled = get("lookup").value !== "search";
         shadow.querySelector(".source-note").textContent = {
             yandex: "Используются тексты Яндекс Музыки.",

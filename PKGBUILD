@@ -1,6 +1,6 @@
 # Local Arch package. Run makepkg from the root of a checkout.
 pkgname=overtone
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc='Лаунчер и мод Яндекс Музыки, менеджер плееров'
 arch=('x86_64')

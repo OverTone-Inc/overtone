@@ -87,9 +87,6 @@ function rejectedCover(response, requested, previous) {
 function activity(track, settings, cover = track.cover || "logo") {
     const russian = settings.locale === "ru";
     const suffix = settings.showVersion && track.version ? ` (${track.version})` : "";
-    const url = track.id ? (track.albumId
-        ? `https://music.yandex.ru/album/${track.albumId}/track/${track.id}`
-        : `https://music.yandex.ru/track/${track.id}`) : "";
     const assets = {large_image: cover};
     if (settings.showAlbum && track.album) assets.large_text = limit(track.album);
     else if (!settings.hideBranding) assets.large_text = "Overtone";
@@ -107,15 +104,6 @@ function activity(track, settings, cover = track.cover || "logo") {
         const start = Math.min(Date.now(), track.observedAt) - 1000 * track.position / speed;
         result.timestamps = {start: Math.floor(start / 1000),
             end: Math.ceil((start + 1000 * track.duration / speed) / 1000)};
-    }
-    if (settings.showButtons && url) {
-        result.buttons = [{label: russian ? "Открыть в Яндекс Музыке" : "Open in Yandex Music", url}];
-        if (!settings.mergeLinks && track.albumId) {
-            result.buttons.unshift({label: russian ? "Открыть в приложении" : "Open in the app",
-                url: `yandexmusic://album/${track.albumId}/track/${track.id}`});
-        } else if (settings.showProjectButton && settings.projectUrl) {
-            result.buttons.push({label: russian ? "Сайт проекта" : "Project website", url: settings.projectUrl});
-        }
     }
     return result;
 }

@@ -19,6 +19,12 @@ assert.equal(normalizeCover("https://notyandex.net/music"), "");
 assert.equal(normalizeCover("https://yandex.net.attacker.invalid/music"), "");
 assert.equal(normalizeCover("blob:https://music.yandex.ru/1234"), "");
 assert.equal(activity({title:"Track", artist:"Artist", status:"paused"}, {}).assets.large_image, "logo");
+const presence = activity({id: "42", albumId: "7", title: "Track", artist: "Artist", status: "paused"}, {
+    showButtons: true, mergeLinks: true, showProjectButton: true, projectUrl: "https://example.com/",
+});
+assert.equal(presence.details, "Track");
+assert.equal(presence.state, "Artist");
+assert.equal(Object.hasOwn(presence, "buttons"), false);
 
 function verifyArtworkChanges() {
     const first = coverCandidates(["//avatars.yandex.net/get-music-content/42/first/%%"]);

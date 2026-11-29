@@ -1,6 +1,6 @@
 # Overtone
 
-Overtone 0.4.0 — приложение для Linux с двумя клиентами Яндекс Музыки, каталогом плагинов и статистикой прослушивания. Менеджер MPRIS и адаптер локальной замены аудио в mpv доступны из бокового меню.
+Overtone 0.4.1 — приложение для Linux с двумя клиентами Яндекс Музыки, каталогом плагинов и статистикой прослушивания. Менеджер MPRIS и адаптер локальной замены аудио в mpv доступны из бокового меню.
 
 ## Мод Яндекс Музыки
 
@@ -8,7 +8,7 @@ Overtone 0.4.0 — приложение для Linux с двумя клиент�
 
 Overtone устанавливает мод в `resources/app.asar` установленной Яндекс Музыки. Перед заменой он создаёт и проверяет резервную копию `app.overtone-original.<хеш>.asar` рядом с архивом. После установки мод доступен из обычного ярлыка Яндекс Музыки, а Overtone остаётся открыт. Действие «Восстановить Electron» в настройках возвращает резервный архив. Для установки и восстановления закройте Яндекс Музыку. Если установлен другой мод, сначала восстановите исходный архив через его установщик. Настройки хранятся в `~/.config/overtone/yandex-mod.json`.
 
-- **Discord RPC.** Откройте настольный Discord и включите «Показывать текущий трек» в настройках Overtone. Сборка использует общий Application ID и ассет `logo`. Выберите формат короткого статуса, язык подписей, обложку с названием альбома, ссылки, таймер паузы и интервал переподключения.
+- **Discord RPC.** Откройте настольный Discord и включите «Показывать текущий трек» в настройках Overtone. Сборка использует общий Application ID и ассет `logo`. Выберите формат короткого статуса, язык подписей, обложку с названием альбома, таймер паузы и интервал переподключения.
 - **Тексты песен.** Доступны только Яндекс Музыка, только LRCLIB и оба порядка приоритета. Когда включён LRCLIB, для поиска отправляются название трека, исполнитель, альбом и длительность. При наличии синхронизированного текста он отображается построчно. При включении или выключении LRCLIB кнопка «Обновить окно» обновляет доступность текстов в интерфейсе плеера.
 
 Метод работы со своим архивом основан на подходе [PulseSync Mod](https://github.com/PulseSync-LLC/PulseSync-mod). Настройки Discord ориентированы на [схему PulseSync](https://github.com/PulseSync-LLC/PulseSync-mod/blob/main/webModules/pulsesyncSettings/src/schema/sections/integrations.ts).
@@ -17,7 +17,7 @@ Overtone устанавливает мод в `resources/app.asar` устано�
 
 ## Быстрый запуск на Arch
 
-Готовый пакет и исходники отдельного Rust-клиента доступны в [Overtone 0.4.0](https://github.com/OverTone-Inc/overtone/releases/tag/v0.4.0).
+Готовый пакет и исходники отдельного Rust-клиента доступны в [Overtone 0.4.1](https://github.com/OverTone-Inc/overtone/releases/tag/v0.4.1).
 
 ```bash
 sudo pacman -S --needed rust gtk4 pkgconf python
@@ -83,7 +83,7 @@ python3 packaging/install.py --user --bin-dir target/release
 ```bash
 mkdir -p release
 PKGDEST="$PWD/release" CARGO_BUILD_JOBS=1 makepkg --clean
-sudo pacman -U ./release/overtone-0.4.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./release/overtone-0.4.1-1-x86_64.pkg.tar.zst
 
 python3 site/build.py
 python3 -m http.server 8765 --bind 127.0.0.1 --directory dist
