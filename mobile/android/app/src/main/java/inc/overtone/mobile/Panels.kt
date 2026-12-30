@@ -42,9 +42,9 @@ private val warning: Color @Composable get() = if (ink.light) Color(0xFFBB3238) 
 @Composable
 private fun Choice(icon: G, title: String, color: Color = ink.text, action: (() -> Unit)?) {
     val added = t("Уже в плейлисте", "Already in playlist")
-    val mod = if (action == null) Modifier.semantics { disabled(); stateDescription = added }
+    val modifier = if (action == null) Modifier.semantics { disabled(); stateDescription = added }
         else Modifier.pressable(onClick = action)
-    Row(mod.fillMaxWidth().heightIn(min = 54.dp)
+    Row(modifier.fillMaxWidth().heightIn(min = 54.dp)
         .padding(horizontal = 22.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph(icon, 22, color)
         Gap(15)
@@ -56,7 +56,7 @@ private fun Choice(icon: G, title: String, color: Color = ink.text, action: (() 
 private fun SheetTitle(text: String, dismiss: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Label(text, 22, 700, mod = Modifier.weight(1f), lines = 2)
+        Label(text, 22, 700, modifier = Modifier.weight(1f), lines = 2)
         Action(G.X, t("Закрыть", "Close"), 18, ink.sub, onClick = dismiss)
     }
 }

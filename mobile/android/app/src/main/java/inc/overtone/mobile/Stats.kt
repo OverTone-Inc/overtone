@@ -212,7 +212,7 @@ fun Stats(catalog: Catalog, history: List<Listen>, play: (List<Track>, Int) -> U
                     Gap(12)
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Label(first.artist, 17, 600, mod = Modifier.weight(1f))
+                            Label(first.artist, 17, 600, modifier = Modifier.weight(1f))
                             Gap(8)
                             Label(listeningTime(rank.ms, en), 15, 500, ink.sub)
                         }

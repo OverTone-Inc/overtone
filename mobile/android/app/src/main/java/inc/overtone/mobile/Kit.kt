@@ -93,8 +93,8 @@ fun OvertoneTheme(settings: Prefs, art: String?, content: @Composable () -> Unit
 
 @Composable
 fun Label(value: String, size: Int = 17, weight: Int = 400, color: Color = ink.text,
-          mod: Modifier = Modifier, lines: Int = 1, align: TextAlign = TextAlign.Start) {
-    Text(value, mod, color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = ink.font,
+          modifier: Modifier = Modifier, lines: Int = 1, align: TextAlign = TextAlign.Start) {
+    Text(value, modifier, color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = ink.font,
         lineHeight = (size * if (size >= 22) 1.18 else 1.31).sp,
         letterSpacing = (if (size >= 22) -size * .036 else -size * .014).sp,
         maxLines = lines, textAlign = align, overflow = TextOverflow.Ellipsis)
@@ -123,7 +123,7 @@ private fun refract(width: Float, height: Float, blur: android.graphics.RenderEf
 }
 
 @Composable
-fun OTGlassSurface(mod: Modifier = Modifier, shape: Shape = CircleShape, backdrop: Boolean = false,
+fun OTGlassSurface(modifier: Modifier = Modifier, shape: Shape = CircleShape, backdrop: Boolean = false,
                    content: @Composable BoxScope.() -> Unit) {
     val c = ink
     val src = if (backdrop && c.glass < Glass.Lite) LocalBackdrop.current else null
@@ -131,7 +131,7 @@ fun OTGlassSurface(mod: Modifier = Modifier, shape: Shape = CircleShape, backdro
     val tint = (if (c.light) Color.White else Color(0xFF26262C))
         .copy(alpha = when { solid -> 1f; src == null -> .97f; c.glass == Glass.Ultra -> .59f; else -> .73f })
     val outline = Brush.linearGradient(listOf(c.text.copy(.26f), c.text.copy(.055f), c.text.copy(.19f)))
-    Box(mod.shadow(if (backdrop) 10.dp else 2.dp, shape, clip = false, spotColor = Color.Black.copy(.32f))
+    Box(modifier.shadow(if (backdrop) 10.dp else 2.dp, shape, clip = false, spotColor = Color.Black.copy(.32f))
         .clip(shape).then(if (solid) Modifier else Modifier.border(.8.dp, outline, shape))) {
         if (src != null && Build.VERSION.SDK_INT >= 31) {
             var origin by remember { mutableStateOf(Offset.Zero) }
@@ -177,8 +177,8 @@ fun Modifier.pressable(label: String? = null, onClick: () -> Unit): Modifier {
 
 @Composable
 fun Action(icon: G, name: String, size: Int = 24, color: Color = ink.text,
-           mod: Modifier = Modifier, onClick: () -> Unit) {
-    Box(mod.size(max(48, size + 8).dp).pressable(name, onClick), contentAlignment = Alignment.Center) {
+           modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(max(48, size + 8).dp).pressable(name, onClick), contentAlignment = Alignment.Center) {
         Glyph(icon, size, color)
     }
 }
@@ -191,10 +191,10 @@ fun OTGlassButton(icon: G, name: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun OTGlassFloatingButton(text: String, icon: G, mod: Modifier = Modifier, primary: Boolean = true,
+fun OTGlassFloatingButton(text: String, icon: G, modifier: Modifier = Modifier, primary: Boolean = true,
                           onClick: () -> Unit) {
     val color = if (primary) ink.onAccent else ink.text
-    Row(mod.pressable(onClick = onClick).clip(CircleShape)
+    Row(modifier.pressable(onClick = onClick).clip(CircleShape)
         .background(if (primary) ink.accent else ink.lift).heightIn(min = 52.dp)
         .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center) {
@@ -212,7 +212,8 @@ fun OTGlassNavigationBar(title: String, onBack: (() -> Unit)? = null, actions: @
             OTGlassButton(G.Back, t("Назад", "Back"), onBack)
             Gap(10)
         }
-        Label(title, if (onBack == null) 34 else 22, 700, mod = Modifier.weight(1f), lines = 2)
+        val narrow = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density < 320 * LocalDensity.current.fontScale
+        Label(title, if (onBack != null) 22 else if (narrow) 27 else 34, 700, modifier = Modifier.weight(1f), lines = 2)
         actions()
     }
 }
@@ -231,13 +232,13 @@ fun OTGlassSwitch(value: Boolean, label: String, change: (Boolean) -> Unit) {
 }
 
 @Composable
-fun OTGlassSlider(value: Float, name: String, mod: Modifier = Modifier, color: Color = ink.text,
+fun OTGlassSlider(value: Float, name: String, modifier: Modifier = Modifier, color: Color = ink.text,
                   commit: (Float) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     val fraction = (drag ?: value).coerceIn(0f, 1f)
     val height by animateDpAsState(if (drag == null) 6.dp else 12.dp, spring(.65f, 650f), label = "slider")
     val send by rememberUpdatedState(commit)
-    Box(mod.height(42.dp).semantics {
+    Box(modifier.height(42.dp).semantics {
         contentDescription = name
         progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
         setProgress { send(it.coerceIn(0f, 1f)); true }
@@ -301,10 +302,10 @@ fun OTGlassSheet(dismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
     }
 }
 
-@Composable fun OTGlassToast(message: String, mod: Modifier) {
-    AnimatedVisibility(message.isNotEmpty(), mod, enter = fadeIn() + scaleIn(initialScale = .9f), exit = fadeOut()) {
+@Composable fun OTGlassToast(message: String, modifier: Modifier) {
+    AnimatedVisibility(message.isNotEmpty(), modifier, enter = fadeIn() + scaleIn(initialScale = .9f), exit = fadeOut()) {
         OTGlassSurface(shape = RoundedCornerShape(22.dp)) {
-            Label(message, 15, 500, mod = Modifier.padding(vertical = 14.dp, horizontal = 20.dp), lines = 4)
+            Label(message, 15, 500, modifier = Modifier.padding(vertical = 14.dp, horizontal = 20.dp), lines = 4)
         }
     }
 }

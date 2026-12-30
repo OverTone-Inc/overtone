@@ -107,7 +107,7 @@ private fun Link(icon: G, page: Page) {
 
 @Composable
 private fun Info(text: String) {
-    Label(text, 14, color = ink.sub, mod = Modifier.padding(horizontal = 25.dp, vertical = 7.dp), lines = Int.MAX_VALUE)
+    Label(text, 14, color = ink.sub, modifier = Modifier.padding(horizontal = 25.dp, vertical = 7.dp), lines = Int.MAX_VALUE)
 }
 
 @Composable
@@ -129,7 +129,7 @@ fun Preferences(page: Page) {
                 Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 23.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Avatar(82)
                     Gap(13)
-                    Label(profile, 24, 700, mod = Modifier.padding(horizontal = 20.dp), align = TextAlign.Center, lines = 2)
+                    Label(profile, 24, 700, modifier = Modifier.padding(horizontal = 20.dp), align = TextAlign.Center, lines = 2)
                     Gap(4)
                     Label(t("Локальный профиль", "Local profile"), 15, color = ink.sub)
                 }
@@ -256,11 +256,11 @@ fun Preferences(page: Page) {
                         state.bands.forEachIndexed { index, hz ->
                             val db = state.gains.getOrNull(index) ?: 0
                             Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Label("$hz " + t("Гц", "Hz"), 13, mod = Modifier.width(80.dp))
+                                Label("$hz " + t("Гц", "Hz"), 13, modifier = Modifier.width(80.dp))
                                 OTGlassSlider((db + 12) / 24f, "$hz Hz", Modifier.weight(1f), colors.accent) {
                                     d.audio.equalize(index, (it * 24).roundToInt() - 12)
                                 }
-                                Label("$db dB", 13, mod = Modifier.width(60.dp), align = TextAlign.End)
+                                Label("$db dB", 13, modifier = Modifier.width(60.dp), align = TextAlign.End)
                             }
                         }
                         Item(G.Repeat, t("Сбросить", "Reset")) { state.bands.indices.forEach { d.audio.equalize(it, 0) } }

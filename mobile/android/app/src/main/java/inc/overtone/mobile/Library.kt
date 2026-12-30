@@ -171,7 +171,8 @@ internal abstract class LibraryStore : RoomDatabase() {
     abstract fun library(): LibraryDao
 }
 
-class Library internal constructor(private val context: Context, storage: LibraryStore) {
+class Library internal constructor(context: Context, storage: LibraryStore) {
+    private val context = context.applicationContext as android.app.Application
     companion object {
         @Volatile private var instance: Library? = null
 
@@ -185,7 +186,7 @@ class Library internal constructor(private val context: Context, storage: Librar
     }
 
     private val dao = storage.library()
-    private val resolver = context.contentResolver
+    private val resolver = this.context.contentResolver
     private val editing = Mutex()
     private val writingHistory = Mutex()
     private var clearedAt = Long.MIN_VALUE

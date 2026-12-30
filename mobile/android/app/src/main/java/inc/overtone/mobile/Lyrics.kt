@@ -195,7 +195,7 @@ fun Karaoke(
             verticalAlignment = Alignment.CenterVertically) {
             Action(G.Prev, t("Предыдущий трек", "Previous track"), 27, onClick = audio::previous)
             Action(if (playing) G.Pause else G.Play, if (playing) t("Пауза", "Pause") else t("Играть", "Play"),
-                38, mod = Modifier.size(60.dp), onClick = audio::toggle)
+                38, modifier = Modifier.size(60.dp), onClick = audio::toggle)
             Action(G.Next, t("Следующий трек", "Next track"), 27, onClick = audio::next)
         }
     }
@@ -205,7 +205,7 @@ fun Karaoke(
             Label(t("Текст песни", "Lyrics"), 22, 700)
             Gap(18)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Label(t("Размер шрифта", "Font size"), mod = Modifier.weight(1f), lines = 2)
+                Label(t("Размер шрифта", "Font size"), modifier = Modifier.weight(1f), lines = 2)
                 Label(pref.lyricSize.toString(), 17, 600, ink.accent)
             }
             OTGlassSlider((pref.lyricSize - 18) / 24f, t("Размер шрифта", "Font size"),
@@ -217,7 +217,7 @@ fun Karaoke(
                 if (pref.centered) 1 else 0) { i -> update { copy(centered = i == 1) } }
             Gap(18)
             Label(lines.firstOrNull()?.text.orEmpty(), pref.lyricSize, 700,
-                mod = Modifier.fillMaxWidth(), lines = 3,
+                modifier = Modifier.fillMaxWidth(), lines = 3,
                 align = if (pref.centered) TextAlign.Center else TextAlign.Start)
         }
     }

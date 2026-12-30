@@ -189,6 +189,7 @@ fun Overtone(vm: Studio, nav: Nav, prefs: Prefs, catalog: Catalog, mixes: List<M
     OvertoneTheme(prefs, track?.art) {
         CompositionLocalProvider(LocalDesk provides d) {
             Box(Modifier.fillMaxSize().background(ink.bg)) {
+                val keep = rememberSaveableStateHolder()
                 SharedTransitionLayout {
                     val shared = this
                     AnimatedContent(nav.full && track != null, transitionSpec = {
@@ -200,7 +201,7 @@ fun Overtone(vm: Studio, nav: Nav, prefs: Prefs, catalog: Catalog, mixes: List<M
                             Modifier.sharedElement(rememberSharedContentState("jacket"), this@AnimatedContent,
                                 boundsTransform = { _, _ -> spring(.88f, 410f) })
                         }
-                        if (expanded) track?.let { FullPlayer(it, art) } else Browse(art)
+                        if (expanded) track?.let { FullPlayer(it, art) } else Browse(art, keep)
                     }
                 }
                 Panels()
@@ -211,12 +212,11 @@ fun Overtone(vm: Studio, nav: Nav, prefs: Prefs, catalog: Catalog, mixes: List<M
 }
 
 @Composable
-private fun Browse(art: Modifier) {
+private fun Browse(art: Modifier, keep: androidx.compose.runtime.saveable.SaveableStateHolder) {
     val d = desk
     val n = d.nav
     val layer = rememberGraphicsLayer()
     val useLayer = ink.glass < Glass.Lite && LocalView.current.isHardwareAccelerated
-    val keep = rememberSaveableStateHolder()
     val current by remember(d) { derivedStateOf { d.current } }
     val bottom = if (current == null) 100 else 166
     Box(Modifier.fillMaxSize()) {
@@ -236,7 +236,7 @@ private fun Browse(art: Modifier) {
                         if (atTop) n.compact = false
                         else if (scroll.isScrollInProgress) n.compact = scroll.lastScrolledForward
                     }
-                    Column(Modifier.fillMaxSize().widthIn(max = 780.dp)) {
+                    Column(Modifier.widthIn(max = 780.dp).fillMaxSize()) {
                         if (dest.page == Page.Search) {
                             OTGlassNavigationBar(dest.page.title())
                             OTGlassSearchBar(n.query, t("Треки, альбомы, исполнители", "Songs, albums, artists")) { n.query = it }

@@ -94,7 +94,7 @@ private fun Atmosphere(track: Track) {
                 }
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                listOf(Color.Black.copy(.35f), Color.Black.copy(.41f), Color.Black.copy(.76f)))))
+                listOf(Color.Black.copy(.43f), Color.Black.copy(.45f), Color.Black.copy(.76f)))))
         }
     }
 }
@@ -113,7 +113,7 @@ fun FullPlayer(track: Track, art: Modifier) {
     CompositionLocalProvider(LocalInk provides c, LocalContentColor provides Color.White) {
         Box(Modifier.fillMaxSize().graphicsLayer {
             translationY = if (dragging) dragged else shift
-            val radius = min(translationY / 1.5f, 34.dp.toPx())
+            val radius = (translationY / 1.5f).coerceIn(0f, 34.dp.toPx())
             shape = RoundedCornerShape(radius)
             clip = radius > 0
         }.pointerInput(n, n.karaoke) {
@@ -128,6 +128,9 @@ fun FullPlayer(track: Track, art: Modifier) {
             ) { _, amount -> dragged = max(0f, dragged + amount) }
         }) {
             Atmosphere(track)
+            if (n.karaoke && pref.lyrics) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(.35f)))
+            }
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
                 if (n.karaoke && pref.lyrics) {
                     LyricsPage(track)
@@ -224,7 +227,7 @@ private fun TrackInfo(track: Track) {
     val d = desk
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Label(track.title, 23, 700, mod = Modifier.basicMarquee(iterations = 2).padding(end = 4.dp))
+            Label(track.title, 23, 700, modifier = Modifier.basicMarquee(iterations = 2).padding(end = 4.dp))
             Gap(3)
             Label(track.artist.ifBlank { t("Неизвестный исполнитель", "Unknown artist") }, 17, 500,
                 ink.text.copy(.73f))

@@ -45,10 +45,10 @@ internal fun sleeveColor(track: Track): Color = sleeves[(track.album.ifBlank { t
 
 // Artwork for untagged files. Geometry and colors are stable across app restarts.
 @Composable
-fun Cover(track: Track?, mod: Modifier, round: Int = 10) {
+fun Cover(track: Track?, modifier: Modifier, round: Int = 10) {
     val seed = (track?.album?.ifBlank { track.title } ?: "Overtone").hashCode().and(Int.MAX_VALUE)
     val colors = sleeves[seed % sleeves.size]
-    Box(mod.clip(RoundedCornerShape(round.dp)).background(colors.first())) {
+    Box(modifier.clip(RoundedCornerShape(round.dp)).background(colors.first())) {
         var ready by remember(track?.art) { mutableStateOf(false) }
         if (!ready) {
             Box(Modifier.fillMaxSize().drawWithCache {
@@ -79,9 +79,9 @@ fun Cover(track: Track?, mod: Modifier, round: Int = 10) {
 
 // One cached set of closed waveforms, drawn without any idle animation.
 @Composable
-fun Resonance(mod: Modifier) {
+fun Resonance(modifier: Modifier) {
     val c = ink
-    Box(mod.drawWithCache {
+    Box(modifier.drawWithCache {
         val w = min(size.width, size.height * 1.33f)
         val center = Offset(size.width / 2, size.height / 2)
         val rings = (0..105).map { ring ->

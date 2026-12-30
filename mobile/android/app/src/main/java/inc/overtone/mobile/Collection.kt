@@ -197,16 +197,17 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
 @Composable
 private fun Welcome(busy: Boolean) {
     val h = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
+    val compact = h < 710 || LocalDensity.current.fontScale > 1.2f
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(if (h > 810) 18 else 4)
-        Resonance(Modifier.fillMaxWidth().height((h * .355f).coerceIn(145f, 355f).dp))
-        Gap(15)
-        Label(t("Ваша музыка", "Your music"), 34, 700, mod = Modifier.padding(horizontal = 20.dp), align = TextAlign.Center, lines = 2)
+        Resonance(Modifier.fillMaxWidth().height((if (compact) h * .22f else h * .355f).coerceIn(116f, 355f).dp))
+        Gap(if (compact) 5 else 15)
+        Label(t("Ваша музыка", "Your music"), if (compact) 26 else 34, 700, modifier = Modifier.padding(horizontal = 20.dp), align = TextAlign.Center, lines = 2)
         Gap(9)
-        Label(t("Слушайте треки с телефона без интернета и регистрации.",
+        Label(t(if (compact) "Слушайте офлайн без регистрации." else "Слушайте треки с телефона без интернета и регистрации.",
             "Listen to music on your device, offline and without an account."), 17, color = ink.sub,
-            mod = Modifier.widthIn(max = 370.dp).padding(horizontal = 26.dp), lines = 4, align = TextAlign.Center)
-        Gap(10)
+            modifier = Modifier.widthIn(max = 370.dp).padding(horizontal = 26.dp), lines = 4, align = TextAlign.Center)
+        Gap(if (compact) 0 else 10)
         PickButtons(busy)
     }
 }
@@ -231,7 +232,7 @@ private fun PickButtons(busy: Boolean) {
 fun Section(label: String, onClick: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
         .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-        Label(label, 22, 700, mod = Modifier.weight(1f, fill = false), lines = 2)
+        Label(label, 22, 700, modifier = Modifier.weight(1f, fill = false), lines = 2)
         if (onClick != null) { Gap(6); Glyph(G.Right, 17, ink.sub) }
     }
 }
@@ -277,7 +278,7 @@ private fun Shelf(page: Page, list: List<Track>) {
             }) {
                 Cover(song, Modifier.size(width), if (artist) 250 else 13)
                 Gap(8)
-                Label(title, 15, 600, mod = Modifier.fillMaxWidth(), align = if (artist) TextAlign.Center else TextAlign.Start)
+                Label(title, 15, 600, modifier = Modifier.fillMaxWidth(), align = if (artist) TextAlign.Center else TextAlign.Start)
                 if (!artist) Label(if (mix != null) t("Треков · ", "Songs · ") + mix.tracks.size else song?.artist.orEmpty(), 14, color = ink.sub)
                 Gap(4)
             }
@@ -307,7 +308,7 @@ private fun LibraryLink(icon: G, page: Page, count: Int) {
         Gap(17)
         Row(Modifier.weight(1f).drawBehindRule().heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Label(page.title(), 18, 500, mod = Modifier.weight(1f), lines = 2)
+            Label(page.title(), 18, 500, modifier = Modifier.weight(1f), lines = 2)
             Label(count.toString(), 15, color = ink.sub)
             Gap(7)
             Glyph(G.Right, 16, ink.sub)
