@@ -72,7 +72,7 @@ private fun Atmosphere(track: Track) {
     val solid = ink.glass == Glass.Solid || (pref.themes && pref.style.mode == Mode.OLED)
     val color = ink.accent
     val background = if (solid) Color.Black else lerp(Color(0xFF08080B), color, .17f)
-    BoxWithConstraints(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
         if (!solid) {
             val glass = ink.glass
             Crossfade(track.art, Modifier.fillMaxSize(), tween(550), label = "atmosphere") { art ->

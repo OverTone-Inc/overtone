@@ -219,7 +219,7 @@ private fun PickButtons(busy: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         if (busy) Label(t("Ищем музыку…", "Looking for music…"), 17, 500)
         else {
-            OTGlassFloatingButton(t("Найти на устройстве", "Scan device"), G.Scan,
+            OTGlassFloatingButton(t(if (LocalDensity.current.fontScale > 1.15f) "Найти музыку" else "Найти на устройстве", "Scan device"), G.Scan,
                 Modifier.widthIn(max = 370.dp).fillMaxWidth(), onClick = d.scan)
             Gap(12)
             OTGlassFloatingButton(t("Выбрать файлы", "Choose files"), G.Folder,
