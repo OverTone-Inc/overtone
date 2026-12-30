@@ -72,7 +72,7 @@ private fun Grouped(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Item(icon: G, name: String, description: String? = null,
-                 value: Boolean? = null, change: (Boolean) -> Unit = {}, onClick: (() -> Unit)? = null) {
+                 value: Boolean? = null, change: (Boolean) -> Unit = {}, chosen: Boolean? = null, onClick: (() -> Unit)? = null) {
     val actionable = when {
         onClick != null -> Modifier.clickable { onClick() }
         value != null -> Modifier.clickable { change(!value) }
@@ -92,7 +92,9 @@ private fun Item(icon: G, name: String, description: String? = null,
             }
             Gap(6)
             if (value != null) OTGlassSwitch(value, name, change)
-            else if (onClick != null) Glyph(G.Right, 16, ink.sub)
+            else if (chosen != null) {
+                if (chosen) Glyph(G.Check, 23, ink.accent)
+            } else if (onClick != null) Glyph(G.Right, 16, ink.sub)
         }
     }
 }
@@ -197,7 +199,7 @@ fun Preferences(page: Page) {
                         Box(Modifier.size(46.dp).pressable(names[index]) {
                             updateStyle { copy(accent = index, dynamic = false) }
                         }.background(color, CircleShape), contentAlignment = Alignment.Center) {
-                            if (style.accent == index) Glyph(G.Check, 23, Color(0xFF151518))
+                            if (!style.dynamic && style.accent == index) Glyph(G.Check, 23, Color(0xFF151518))
                         }
                     }
                 }
@@ -223,8 +225,8 @@ fun Preferences(page: Page) {
                             Glass.Lite -> t("Полупрозрачная панель без размытия", "Translucent surface without blur")
                             Glass.Solid -> t("Непрозрачные панели", "Opaque surfaces")
                         }
-                        Item(if (style.glass == effect) G.Check else G.Theme,
-                            if (effect == Glass.Solid) "Solid" else "Liquid Glass ${effect.name}", desc) {
+                        Item(G.Theme,
+                            if (effect == Glass.Solid) "Solid" else "Liquid Glass ${effect.name}", desc, chosen = style.glass == effect) {
                             updateStyle { copy(glass = effect) }
                         }
                     }

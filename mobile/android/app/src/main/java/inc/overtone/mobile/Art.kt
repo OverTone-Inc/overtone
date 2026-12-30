@@ -40,15 +40,17 @@ private val sleeves = listOf(
     listOf(0xFF43162F, 0xFFEA5981, 0xFFFFDECA)
 ).map { swatch -> swatch.map { Color(it) } }
 
+internal fun sleeveColor(track: Track): Color = sleeves[(track.album.ifBlank { track.title })
+    .hashCode().and(Int.MAX_VALUE) % sleeves.size][1]
+
 // Artwork for untagged files. Geometry and colors are stable across app restarts.
 @Composable
 fun Cover(track: Track?, mod: Modifier, round: Int = 10) {
     val seed = (track?.album?.ifBlank { track.title } ?: "Overtone").hashCode().and(Int.MAX_VALUE)
     val colors = sleeves[seed % sleeves.size]
     Box(mod.clip(RoundedCornerShape(round.dp)).background(colors.first())) {
-        if (track?.art != null) {
-            AsyncImage(File(track.art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
+        var ready by remember(track?.art) { mutableStateOf(false) }
+        if (!ready) {
             Box(Modifier.fillMaxSize().drawWithCache {
                 val w = size.width
                 val field = Brush.linearGradient(colors, Offset(w * .85f, w * .12f), Offset(0f, w))
@@ -67,6 +69,10 @@ fun Cover(track: Track?, mod: Modifier, round: Int = 10) {
                     drawCircle(colors[2], w * .015f, center)
                 }
             })
+        }
+        if (track?.art != null) {
+            AsyncImage(File(track.art), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                onSuccess = { ready = true }, onError = { ready = false })
         }
     }
 }
@@ -93,7 +99,7 @@ fun Resonance(mod: Modifier) {
                 close()
             }
         }
-        val glow = Brush.radialGradient(listOf(c.accent.copy(.25f), c.accent.copy(.11f), Color.Transparent), center, w * .49f)
+        val glow = Brush.radialGradient(listOf(c.accent.copy(.25f), c.accent.copy(.11f), Color.Transparent), center, min(w * .49f, size.height * .5f))
         val overtones = if (c.light) listOf(0xFF5B2A88, 0xFF9A5AEA, 0xFFE15D56, 0xFFDF846B, 0xFF562D94, 0xFF5B2A88)
             else listOf(0xFF8C62ED, 0xFFFFCEDA, 0xFFFF946E, 0xFFFFEAE3, 0xFFC1A6FF, 0xFF8C62ED)
         val light = Brush.sweepGradient(overtones.map(::Color), center)

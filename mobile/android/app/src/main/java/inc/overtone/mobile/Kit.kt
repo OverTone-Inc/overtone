@@ -54,7 +54,7 @@ val ink: Ink @Composable get() = LocalInk.current
 val LocalPrefs = compositionLocalOf { Prefs() }
 val pref: Prefs @Composable get() = LocalPrefs.current
 @Composable fun t(ru: String, en: String) = pref.t(ru, en)
-val backLayer = staticCompositionLocalOf<GraphicsLayer?> { null }
+val LocalBackdrop = staticCompositionLocalOf<GraphicsLayer?> { null }
 
 @Composable
 fun OvertoneTheme(settings: Prefs, art: String?, content: @Composable () -> Unit) {
@@ -126,10 +126,10 @@ private fun refract(width: Float, height: Float, blur: android.graphics.RenderEf
 fun OTGlassSurface(mod: Modifier = Modifier, shape: Shape = CircleShape, backdrop: Boolean = false,
                    content: @Composable BoxScope.() -> Unit) {
     val c = ink
-    val src = if (backdrop && c.glass < Glass.Lite) backLayer.current else null
+    val src = if (backdrop && c.glass < Glass.Lite) LocalBackdrop.current else null
     val solid = c.glass == Glass.Solid
     val tint = (if (c.light) Color.White else Color(0xFF26262C))
-        .copy(alpha = when { solid -> 1f; src == null -> .93f; c.glass == Glass.Ultra -> .59f; else -> .73f })
+        .copy(alpha = when { solid -> 1f; src == null -> .97f; c.glass == Glass.Ultra -> .59f; else -> .73f })
     val outline = Brush.linearGradient(listOf(c.text.copy(.26f), c.text.copy(.055f), c.text.copy(.19f)))
     Box(mod.shadow(if (backdrop) 10.dp else 2.dp, shape, clip = false, spotColor = Color.Black.copy(.32f))
         .clip(shape).then(if (solid) Modifier else Modifier.border(.8.dp, outline, shape))) {
@@ -147,7 +147,11 @@ fun OTGlassSurface(mod: Modifier = Modifier, shape: Shape = CircleShape, backdro
                 origin = it.positionInRoot()
                 dims = it.size
             }.graphicsLayer { renderEffect = fx.asComposeRenderEffect(); clip = true }
-                .drawBehind { translate(-origin.x, -origin.y) { drawLayer(src) } })
+                .drawBehind {
+                    if (drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+                        translate(-origin.x, -origin.y) { drawLayer(src) }
+                    } else drawRect(c.surface)
+                })
         }
         Box(Modifier.matchParentSize().background(tint).drawBehind {
             if (!solid) drawRect(Brush.verticalGradient(listOf(Color.White.copy(if (c.light) .35f else .067f),
@@ -221,7 +225,7 @@ fun OTGlassSwitch(value: Boolean, label: String, change: (Boolean) -> Unit) {
         contentDescription = label; toggleableState = androidx.compose.ui.state.ToggleableState(value)
     }.pressable { change(!value) }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(52.dp, 31.dp).background(bg, CircleShape).padding(3.dp)) {
-            Box(Modifier.offset(x = (x * 21).dp).size(25.dp).shadow(3.dp, CircleShape).background(Color.White))
+            Box(Modifier.offset { IntOffset((x * 21).dp.roundToPx(), 0) }.size(25.dp).shadow(3.dp, CircleShape).background(Color.White))
         }
     }
 }

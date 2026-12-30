@@ -163,7 +163,21 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                         if (page == Page.Search) {
                             Section(if (query.isBlank()) t("Все треки", "All songs") else t("Результаты", "Results"))
                         } else {
-                            Row(Modifier.fillMaxWidth().padding(20.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (page == Page.Album || page == Page.Artist || page == Page.Mix) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Cover(songs.first(), Modifier.size(183.dp), if (page == Page.Artist) 120 else 16)
+                                    Gap(13)
+                                    val artist = songs.first().artist.takeIf { page == Page.Album && it.isNotBlank() }
+                                    Label((artist?.let { "$it  ·  " } ?: "") + t("Треков · ", "Songs · ") +
+                                        songs.size, 15, 500, ink.sub)
+                                }
+                            }
+                            val narrow = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density <
+                                340f * LocalDensity.current.fontScale
+                            if (narrow) Column(Modifier.padding(20.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OTGlassFloatingButton(t("Слушать", "Play"), G.Play, Modifier.fillMaxWidth()) { d.play(songs, 0) }
+                                OTGlassFloatingButton(t("Микс", "Shuffle"), G.Shuffle, Modifier.fillMaxWidth(), false) { d.play(songs.shuffled(), 0) }
+                            } else Row(Modifier.fillMaxWidth().padding(20.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OTGlassFloatingButton(t("Слушать", "Play"), G.Play, Modifier.weight(1f)) { d.play(songs, 0) }
                                 OTGlassFloatingButton(t("Микс", "Shuffle"), G.Shuffle, Modifier.weight(1f), false) { d.play(songs.shuffled(), 0) }
                             }
@@ -182,7 +196,7 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
 
 @Composable
 private fun Welcome(busy: Boolean) {
-    val h = LocalConfiguration.current.screenHeightDp
+    val h = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(if (h > 810) 18 else 4)
         Resonance(Modifier.fillMaxWidth().height((h * .355f).coerceIn(145f, 355f).dp))
@@ -242,7 +256,7 @@ private fun Shelf(page: Page, list: List<Track>) {
     val artist = page == Page.Artists
     val big = page == Page.Recent || page == Page.Albums
     Section(page.title()) { n.go(page) }
-    val width = (LocalConfiguration.current.screenWidthDp * (if (big) .44f else .345f)).coerceIn(128f, 214f).dp
+    val width = (LocalWindowInfo.current.containerSize.width / LocalDensity.current.density * (if (big) .44f else .345f)).coerceIn(128f, 214f).dp
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(min(18, if (mixes) d.mixes.size else list.size)) { i ->
             val mix = if (mixes) d.mixes[i] else null
@@ -323,7 +337,7 @@ fun TrackRow(track: Track, play: () -> Unit, queueIndex: Int? = null) {
                 Label(track.artist.ifBlank { t("Неизвестный исполнитель", "Unknown artist") }, 14, color = ink.sub)
             }
             if (queueIndex == null) {
-                if (track.favorite) Glyph(G.Liked, 16, ink.accent)
+                if (track.favorite) { Gap(8); Glyph(G.Liked, 16, ink.accent) }
                 Action(G.More, t("Меню", "Menu") + " · " + track.title, 22) { d.nav.options(track) }
             } else Action(G.X, t("Убрать из очереди", "Remove from queue"), 18, ink.sub) { d.audio.remove(queueIndex) }
         }

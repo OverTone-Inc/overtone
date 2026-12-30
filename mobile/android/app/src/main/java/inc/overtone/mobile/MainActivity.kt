@@ -247,7 +247,11 @@ private fun Browse(art: Modifier) {
             }
         }
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        if (!keyboard) CompositionLocalProvider(backLayer provides if (useLayer) layer else null) {
+        if (!keyboard) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((bottom + 25).dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, ink.bg.copy(.65f), ink.bg.copy(.92f)))))
+        }
+        if (!keyboard) CompositionLocalProvider(LocalBackdrop provides if (useLayer) layer else null) {
             Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().displayCutoutPadding()
                 .widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 15.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -265,10 +269,12 @@ private fun Browse(art: Modifier) {
 fun OTGlassTabBar() {
     val n = desk.nav
     val compact = n.compact
-    val height by animateDpAsState(if (compact) 53.dp else 68.dp, spring(.8f, 500f), label = "dock")
+    val labels = !compact && LocalWindowInfo.current.containerSize.width /
+        LocalDensity.current.density >= 300f * LocalDensity.current.fontScale
+    val height by animateDpAsState(if (!labels) 53.dp else 68.dp, spring(.8f, 500f), label = "dock")
     val width by animateFloatAsState(if (compact) .84f else 1f, spring(.8f, 500f), label = "dock width")
     var drag by remember { mutableStateOf<Float?>(null) }
-    val resting by animateFloatAsState(n.tab.toFloat(), spring(.69f, 470f), label = "lens")
+    val resting by animateFloatAsState(drag ?: n.tab.toFloat(), if (drag != null) snap() else spring(.69f, 470f), label = "lens")
     val haptic = LocalHapticFeedback.current
     val focus = drag?.roundToInt() ?: n.tab
     val scale by animateFloatAsState(if (drag == null) 1f else 1.09f, spring(.67f, 600f), label = "lens size")
@@ -286,7 +292,7 @@ fun OTGlassTabBar() {
             }
         }) {
             val cell = maxWidth / 4
-            Box(Modifier.offset(x = cell * (drag ?: resting)).width(cell).fillMaxHeight().scale(scale)
+            Box(Modifier.offset { IntOffset((cell * resting).roundToPx(), 0) }.width(cell).fillMaxHeight().scale(scale)
                 .clip(CircleShape).background(if (ink.light) Color.Black.copy(.083f) else Color.White.copy(.128f))
                 .border(.75.dp, Brush.linearGradient(listOf(ink.text.copy(.2f), Color.Transparent, ink.text.copy(.1f))), CircleShape))
             Row(Modifier.fillMaxSize()) {
@@ -294,10 +300,10 @@ fun OTGlassTabBar() {
                     val title = Page.entries[index].title()
                     val color by animateColorAsState(if (index == focus) ink.accent else ink.text, label = "selected")
                     Column(Modifier.weight(1f).fillMaxHeight().semantics { selected = index == focus }
-                        .pressable(if (compact) title else null) { n.go(Page.entries[index]) },
+                        .pressable(if (!labels) title else null) { n.go(Page.entries[index]) },
                         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         Glyph(icon, 23, color)
-                        if (!compact && LocalDensity.current.fontScale <= 1.35f) {
+                        if (labels) {
                             Gap(2)
                             Label(title, 12, 600, color)
                         }

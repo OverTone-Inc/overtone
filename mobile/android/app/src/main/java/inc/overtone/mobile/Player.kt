@@ -74,15 +74,24 @@ private fun Atmosphere(track: Track) {
     val background = if (solid) Color.Black else lerp(Color(0xFF08080B), color, .17f)
     BoxWithConstraints(Modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
         if (!solid) {
-            if (ink.glass < Glass.Lite) {
-                val side = maxOf(maxWidth, maxHeight) / 5
-                // Blur a small square once, then composite it behind stationary controls.
-                Crossfade(track, Modifier.size(side).graphicsLayer { scaleX = 6.5f; scaleY = 6.5f }
-                    .blur(17.dp, BlurredEdgeTreatment.Unbounded), tween(540), label = "atmosphere") {
-                    Cover(it, Modifier.fillMaxSize(), 0)
+            val glass = ink.glass
+            Crossfade(track.art, Modifier.fillMaxSize(), tween(550), label = "atmosphere") { art ->
+                // Filter at thumbnail scale first. Software canvases cannot apply RenderEffect.
+                val thumbnail by produceState<ImageBitmap?>(null, art, glass) {
+                    if (art != null && glass < Glass.Lite) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val raw = android.graphics.BitmapFactory.decodeFile(art, android.graphics.BitmapFactory.Options().apply {
+                            inSampleSize = 32
+                        }) ?: return@withContext null
+                        android.graphics.Bitmap.createScaledBitmap(raw, 6, 6, true).asImageBitmap()
+                    }
                 }
-            } else {
-                Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(color.copy(.38f), background))))
+                val palette = if (art == null) sleeveColor(track) else color
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
+                    palette.copy(.72f), palette.copy(.32f), background))))
+                thumbnail?.let {
+                    Image(it, null, Modifier.fillMaxSize().blur(30.dp, BlurredEdgeTreatment.Unbounded),
+                        contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+                }
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 listOf(Color.Black.copy(.35f), Color.Black.copy(.41f), Color.Black.copy(.76f)))))
@@ -94,25 +103,29 @@ private fun Atmosphere(track: Track) {
 fun FullPlayer(track: Track, art: Modifier) {
     val d = desk
     val n = d.nav
-    val shift = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    val shift by animateFloatAsState(dragged, if (dragging) snap() else spring(.78f, 480f), label = "dismiss")
+    val scroll = rememberScrollState()
     val color = if (ink.light) tones[pref.style.accent] else ink.accent
     val c = ink.copy(text = Color.White, sub = Color.White.copy(.66f), light = false,
         accent = color, lift = Color.White.copy(.13f), surface = Color(0xFF1E1D21))
     CompositionLocalProvider(LocalInk provides c, LocalContentColor provides Color.White) {
         Box(Modifier.fillMaxSize().graphicsLayer {
-            translationY = shift.value
-            val radius = min(shift.value / 1.5f, 34.dp.toPx())
+            translationY = if (dragging) dragged else shift
+            val radius = min(translationY / 1.5f, 34.dp.toPx())
             shape = RoundedCornerShape(radius)
             clip = radius > 0
         }.pointerInput(n, n.karaoke) {
             if (!n.karaoke) detectVerticalDragGestures(
-                onDragCancel = { scope.launch { shift.animateTo(0f, spring(.78f, 500f)) } },
+                onDragStart = { dragging = true },
+                onDragCancel = { dragging = false; dragged = 0f },
                 onDragEnd = {
-                    if (shift.value > size.height * .115f) n.full = false
-                    else scope.launch { shift.animateTo(0f, spring(.75f, 480f)) }
+                    dragging = false
+                    if (dragged > size.height * .115f) n.full = false
+                    else dragged = 0f
                 }
-            ) { _, amount -> scope.launch { shift.snapTo(max(0f, shift.value + amount)) } }
+            ) { _, amount -> dragged = max(0f, dragged + amount) }
         }) {
             Atmosphere(track)
             BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -122,8 +135,10 @@ fun FullPlayer(track: Track, art: Modifier) {
                     val landscape = maxWidth > maxHeight * 1.22f && maxWidth > 570.dp
                     val side = (maxWidth * .076f).coerceIn(18.dp, 38.dp)
                     val available = maxWidth - side * 2
-                    val cover = minOf(available, maxHeight - 387.dp, 475.dp).coerceAtLeast(minOf(available, 176.dp))
-                    val gap = ((maxHeight - cover - 349.dp) / 5).coerceIn(8.dp, 44.dp)
+                    val extraText = max(0f, LocalDensity.current.fontScale - 1f)
+                    val reserve = (401f + extraText * 83f).dp
+                    val cover = minOf(available, maxHeight - reserve, 450.dp).coerceAtLeast(minOf(available, 135.dp))
+                    val gap = ((maxHeight - cover - reserve + 16.dp) / 3).coerceIn(8.dp, 44.dp)
                     if (landscape) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                             Jacket(track, art, minOf(this@BoxWithConstraints.maxHeight - 36.dp, this@BoxWithConstraints.maxWidth * .4f).coerceAtLeast(92.dp))
@@ -136,7 +151,7 @@ fun FullPlayer(track: Track, art: Modifier) {
                         }
                     } else {
                         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 530.dp).fillMaxHeight()
-                            .verticalScroll(rememberScrollState()).padding(horizontal = side),
+                            .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = side),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             PlayerHeader()
                             Spacer(Modifier.height(gap))
@@ -209,7 +224,7 @@ private fun TrackInfo(track: Track) {
     val d = desk
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Label(track.title, 23, 700, mod = Modifier.basicMarquee(iterations = 2))
+            Label(track.title, 23, 700, mod = Modifier.basicMarquee(iterations = 2).padding(end = 4.dp))
             Gap(3)
             Label(track.artist.ifBlank { t("Неизвестный исполнитель", "Unknown artist") }, 17, 500,
                 ink.text.copy(.73f))
