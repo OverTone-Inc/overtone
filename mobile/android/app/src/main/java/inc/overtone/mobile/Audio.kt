@@ -86,6 +86,9 @@ internal fun MediaItem.asTrack(): Track = with(mediaMetadata) {
 private val adjustAudio = SessionCommand("inc.overtone.mobile.ADJUST_AUDIO", Bundle.EMPTY)
 
 /** Main-thread client. The service remains the single playback owner, including after close(). */
+// Service and controllers share the application's main looper. Keep no Context reference.
+private var sessionAlive = false
+
 class Audio(context: Context) : Player.Listener, MediaController.Listener {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -112,7 +115,13 @@ class Audio(context: Context) : Player.Listener, MediaController.Listener {
                 }
             }
         }
-        connect()
+        // An empty first launch has no reason to construct ExoPlayer or request a
+        // service binding. send() connects on demand and drains pending commands.
+        scope.launch {
+            if (sessionAlive || withContext(Dispatchers.IO) { PlaybackStore(app).hasQueue() }) {
+                connect()
+            }
+        }
     }
 
     private fun connect() {
@@ -346,6 +355,9 @@ internal class PlaybackStore(private val app: Context) {
     private val queueFile get() = AtomicFile(File(app.noBackupFilesDir, "queue.json"))
     private val prefs get() = app.getSharedPreferences("transport", Context.MODE_PRIVATE)
 
+    // A compact empty array is two bytes. Avoid parsing the queue twice on launch.
+    fun hasQueue() = queueFile.baseFile.length() > 2L
+
     fun save(items: List<MediaItem>?, point: Checkpoint) {
         // Only rewrite the full queue when its contents change.
         if (items != null) {
@@ -485,6 +497,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
             .setSessionActivity(open)
             .setCallback(controls)
             .build()
+        sessionAlive = true
         player.addListener(this)
         scope.launch {
             val saved = withContext(audioIO) { runCatching { store.load() }.getOrNull() }
@@ -676,6 +689,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
     }
 
     override fun onDestroy() {
+        sessionAlive = false
         listen(false)
         checkpoint()
         scope.cancel()

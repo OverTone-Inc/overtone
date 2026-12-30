@@ -49,6 +49,16 @@ class AudioTest {
         assertTrue(store.load().first.isEmpty())
     }
 
+    @Test fun coldStartRequiresAPersistedNonEmptyQueueToBind() {
+        val store = PlaybackStore(RuntimeEnvironment.getApplication())
+        val point = Checkpoint(0, a.uri, 0, false, Player.REPEAT_MODE_OFF, 1f)
+        assertFalse(store.hasQueue())
+        store.save(listOf(a.asItem()), point)
+        assertTrue(store.hasQueue())
+        store.save(emptyList(), point.copy(uri = null))
+        assertFalse(store.hasQueue())
+    }
+
     @Test fun replayRejectsNetworkUrisAndDamagedQueue() {
         val app = RuntimeEnvironment.getApplication()
         val store = PlaybackStore(app)

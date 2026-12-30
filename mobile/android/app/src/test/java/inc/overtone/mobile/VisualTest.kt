@@ -330,8 +330,7 @@ class VisualTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = PHONE)
 class MainActivityLaunchTest {
-    private val ui = createAndroidComposeRule<MainActivity>()
-    @get:Rule val rules: RuleChain = RuleChain.outerRule(PlaybackBinding()).around(ui)
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Test fun launchAndChangeTabs() {
         ui.onNodeWithText("Overtone").assertIsDisplayed()
