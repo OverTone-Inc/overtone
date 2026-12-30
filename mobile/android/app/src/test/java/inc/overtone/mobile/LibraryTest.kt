@@ -100,7 +100,35 @@ class LibraryTest {
         library.record("a", 300, 10)
         assertEquals(listOf(Listen("a", 300, 10), Listen("a", 100, 3500)), library.history.first())
         library.clearHistory()
+        library.record("a", 300, 91000)
         assertTrue(library.history.first().isEmpty())
+        val next = System.currentTimeMillis() + 1
+        library.record("a", next, 2000)
+        assertEquals(listOf(Listen("a", next, 2000)), library.history.first())
+    }
+
+    @Test
+    fun collectionSurvivesClosingAndReopeningRoom() = runBlocking {
+        db.close()
+        val name = "reopen-library.db"
+        context.deleteDatabase(name)
+        try {
+            db = Room.databaseBuilder(context, LibraryStore::class.java, name).build()
+            library = Library(context, db)
+            library.importFiles(listOf(first))
+            library.favorite(first.toString())
+            library.add(library.create("Night"), first.toString())
+            library.record(first.toString(), 500, 30000)
+            db.close()
+            db = Room.databaseBuilder(context, LibraryStore::class.java, name).build()
+            library = Library(context, db)
+            assertTrue(library.tracks.first().single().favorite)
+            assertEquals(first.toString(), library.mixes.first().single().tracks.single().uri)
+            assertEquals(30000L, library.history.first().single().ms)
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
     }
 
     @Test

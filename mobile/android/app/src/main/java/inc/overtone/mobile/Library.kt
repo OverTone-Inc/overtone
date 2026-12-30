@@ -187,6 +187,8 @@ class Library internal constructor(private val context: Context, storage: Librar
     private val dao = storage.library()
     private val resolver = context.contentResolver
     private val editing = Mutex()
+    private val writingHistory = Mutex()
+    private var clearedAt = Long.MIN_VALUE
     private val covers get() = File(context.filesDir, "art")
 
     val tracks: Flow<List<Track>> = dao.songs().distinctUntilChanged().flowOn(Dispatchers.Default)
@@ -206,9 +208,17 @@ class Library internal constructor(private val context: Context, storage: Librar
     suspend fun add(id: Long, uri: String) = dao.add(id, uri)
     suspend fun remove(id: Long, uri: String) = dao.remove(id, uri)
     suspend fun deleteMix(id: Long) = dao.deleteMix(id)
-    suspend fun clearHistory() = dao.clearHistory()
-    suspend fun record(uri: String, at: Long, ms: Long) {
-        if (ms > 0) dao.record(Listen(uri, at, ms))
+    // Clearing during playback must not resurrect the active session at the next checkpoint.
+    suspend fun clearHistory() {
+        val requestedAt = System.currentTimeMillis()
+        writingHistory.withLock {
+            dao.clearHistory()
+            clearedAt = requestedAt
+        }
+    }
+
+    suspend fun record(uri: String, at: Long, ms: Long) = writingHistory.withLock {
+        if (at >= clearedAt && ms > 0) dao.record(Listen(uri, at, ms))
     }
 
     suspend fun forget(uri: String) = withContext(Dispatchers.IO) {
