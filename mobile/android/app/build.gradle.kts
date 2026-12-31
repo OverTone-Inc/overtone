@@ -6,6 +6,8 @@ plugins {
 }
 
 val signingPath = System.getenv("ANDROID_KEYSTORE_PATH")
+val identityOrigin = providers.gradleProperty("overtoneIdentityOrigin").orNull.orEmpty()
+require(identityOrigin.isEmpty() || identityOrigin.matches(Regex("https://[a-zA-Z0-9.-]+")))
 android {
     namespace = "inc.overtone.mobile"
     compileSdk = 36
@@ -13,8 +15,9 @@ android {
         applicationId = "inc.overtone.mobile"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        buildConfigField("String", "IDENTITY_ORIGIN", "\"$identityOrigin\"")
+        versionCode = 2
+        versionName = "0.1.1-alpha"
     }
     signingConfigs {
         if (!signingPath.isNullOrBlank()) create("production") {
@@ -31,7 +34,11 @@ android {
             signingConfig = signingConfigs.findByName("production")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    if (identityOrigin.isNotEmpty()) {
+        sourceSets.getByName("debug").manifest.srcFile("src/identity/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/identity/AndroidManifest.xml")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
