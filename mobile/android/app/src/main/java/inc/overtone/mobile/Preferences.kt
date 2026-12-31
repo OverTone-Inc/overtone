@@ -141,9 +141,17 @@ fun Preferences(page: Page) {
                         Link(G.Gear, Page.Settings)
                     }
                 }
+                Section(t("Яндекс Музыка", "Yandex Music"))
+                Grouped {
+                    Item(G.Songs, t("Открыть коллекцию", "Open collection"),
+                        t("В приложении Яндекс Музыки или браузере", "In Yandex Music or your browser")) {
+                        openOfficial(context, musicUri(), vm)
+                    }
+                }
                 if (page == Page.Account) {
-                    Info(t("Имя хранится на этом устройстве. Вход в Яндекс Музыку в этой версии недоступен.",
-                        "Your name stays on this device. Yandex Music sign-in is unavailable in this version."))
+                    if (BuildConfig.IDENTITY_ORIGIN.isNotEmpty()) IdentitySettings(vm)
+                    Info(t("Для воспроизведения используется аккаунт в Яндекс Музыке. Локальная библиотека хранится отдельно.",
+                        "Playback uses your account in Yandex Music. Your local library stays separate."))
                 } else {
                     Section(t("Моя музыка", "My music"))
                     Grouped {
@@ -297,27 +305,26 @@ fun Preferences(page: Page) {
                         { vm.update { copy(stats = it) } })
                     Item(G.Trash, t("Очистить историю", "Clear history")) { nav.panel = Panel.Erase }
                 }
-                Info(t("История и настройки хранятся на телефоне. Overtone не отправляет данные в сеть.",
-                    "History and settings stay on this device. Overtone does not transmit data."))
+                Info(t("История и настройки хранятся на телефоне. Запрос передаётся Яндекс Музыке только при выборе внешнего поиска.",
+                    "History and settings stay on this device. Search text is shared only when you choose Yandex Music."))
             }
             Page.Storage -> {
                 Grouped {
-                    Item(G.Scan, t("Обновить медиатеку", "Rescan library"), onClick = d.scan)
-                    Item(G.Folder, t("Выбрать файлы", "Choose files"), onClick = d.files)
+                    Item(G.Scan, t("Обновить медиатеку", "Rescan library"), onClick = { d.scan(false) })
                     Item(G.Trash, t("Очистить кеш обложек", "Clear artwork cache")) {
                         vm.work { vm.db.clearArt(); vm.note("Обложки удалены", "Artwork cleared") }
                     }
                 }
-                Info(t("Музыкальные файлы останутся на месте. Для восстановления обложек обновите медиатеку или выберите файлы заново.",
-                    "Audio files stay intact. To restore artwork, rescan or select the files again."))
+                Info(t("Музыкальные файлы останутся на месте. Для восстановления обложек обновите медиатеку.",
+                    "Audio files stay intact. To restore artwork, rescan."))
             }
             Page.About -> {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Glyph(G.Brand, 85, colors.accent)
+                    Box(Modifier.background(Color.Black, RoundedCornerShape(20.dp))) { Glyph(G.Brand, 85, Color.White) }
                     Gap(14)
                     Label("Overtone", 28, 700)
                     Gap(4)
-                    Label("0.1.0-alpha", 15, color = colors.sub)
+                    Label(BuildConfig.VERSION_NAME, 15, color = colors.sub)
                 }
                 Grouped { Link(G.Info, Page.Notices) }
                 Info("© Overtone contributors · MIT")
@@ -341,3 +348,35 @@ fun Preferences(page: Page) {
     }
 }
 
+
+@Composable
+internal fun IdentitySettings(vm: Studio) {
+    val login = vm.identity
+    val current by login.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    Section(t("Яндекс ID", "Yandex ID"))
+    Info(t("Вход по коду даёт доступ только к имени на время сеанса. Подтвердите вход в Overtone на странице Яндекса.",
+        "Code sign-in shares your display name for this session only. Confirm Overtone on Yandex’s page."))
+    Grouped {
+        when (val state = current) {
+            DeviceState.Idle -> Item(G.Person, t("Войти по коду", "Sign in with a code"), onClick = login::begin)
+            DeviceState.Starting -> Item(G.Person, t("Получаем код…", "Requesting code…"))
+            is DeviceState.Waiting -> {
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Label(state.code, 28, 700, modifier = Modifier.padding(18.dp))
+                }
+                Item(G.Arrow, t("Открыть ya.ru/device", "Open ya.ru/device"),
+                    t("Введите код и вернитесь в Overtone", "Enter the code and return to Overtone")) {
+                    openOfficial(context, android.net.Uri.parse("https://ya.ru/device"), vm)
+                }
+            }
+            is DeviceState.Profile -> Item(G.Person, state.name)
+            is DeviceState.Failed -> Item(G.Person, if (state.expired) t("Код истёк", "Code expired")
+                else t("Вход не выполнен", "Sign-in failed"), t("Запросить новый код", "Get another code"), onClick = login::begin)
+        }
+        if (current !is DeviceState.Idle) {
+            Item(G.Arrow, if (current is DeviceState.Profile) t("Выйти", "Sign out")
+                else t("Отменить", "Cancel"), onClick = login::clear)
+        }
+    }
+}

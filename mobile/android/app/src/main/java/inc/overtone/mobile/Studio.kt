@@ -96,6 +96,7 @@ data class Catalog(val all: List<Track> = emptyList()) {
 
 class Studio(private val app: Application) : AndroidViewModel(app) {
     val db = Library.get(app)
+    internal val identity = DeviceLogin(viewModelScope)
     val audio = Audio(app)
     val prefs = app.settings.stateIn(viewModelScope, SharingStarted.Eagerly, Prefs())
     val catalog = db.tracks.map { Catalog(it) }.flowOn(Dispatchers.Default)
@@ -111,7 +112,7 @@ class Studio(private val app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: SecurityException) {
-            note("Нет доступа к файлу. Выберите его заново.", "Access denied. Select the file again.")
+            note("Нет доступа к файлу. Проверьте разрешения.", "Access denied. Check permissions.")
         } catch (_: Exception) {
             note("Не удалось выполнить действие. Проверьте файл.", "Action failed. Check the file.")
         }
@@ -121,17 +122,17 @@ class Studio(private val app: Application) : AndroidViewModel(app) {
         work { app.store.edit { it[key] = Prefs.read(it[key]).block().json() } }
     }
 
-    fun ingest(uris: List<Uri>? = null) {
+    fun ingest(startWave: Boolean) {
         if (!busy.compareAndSet(false, true)) return
         work {
             try {
-                val n = if (uris == null) db.scan() else db.importFiles(uris)
-                when {
-                    uris == null && n == 0 -> note("Музыка не найдена. Выберите файлы вручную.", "No music found. Try choosing files.")
-                    uris == null -> note("Найдено треков · $n", "Tracks found · $n")
-                    n == 0 -> note("Не удалось прочитать аудиофайлы", "Could not read audio files")
-                    else -> note("Добавлено · $n из ${uris.size}", "Added · $n of ${uris.size}")
-                }
+                val n = db.scan()
+                if (n == 0) note("Музыка не найдена", "No music found")
+                else if (startWave) {
+                    val tracks = db.tracks.first()
+                    val heard = if (prefs.value.stats) db.history.first() else emptyList()
+                    audio.wave(tracks, heard)
+                } else note("Найдено треков · $n", "Tracks found · $n")
             } finally { busy.value = false }
         }
     }

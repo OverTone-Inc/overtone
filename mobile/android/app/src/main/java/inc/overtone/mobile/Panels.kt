@@ -227,13 +227,6 @@ fun Panels() {
                 itemsIndexed(queue) { i, song -> TrackRow(song, { d.audio.jump(i) }, i) }
             }
         }
-        Panel.Import -> OTGlassSheet(dismiss) {
-            SheetTitle(t("Добавить музыку", "Add music"), dismiss)
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-                Choice(G.Scan, t("Найти на устройстве", "Scan device")) { dismiss(); d.scan() }
-                Choice(G.Folder, t("Выбрать файлы", "Choose files")) { dismiss(); d.files() }
-            }
-        }
         Panel.Sleep -> OTGlassSheet(dismiss) {
             val until by remember(d) { derivedStateOf { d.player.value.sleepUntil } }
             SheetTitle(t("Таймер сна", "Sleep timer"), dismiss)
@@ -279,14 +272,9 @@ fun Panels() {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Label(t("Доступ к музыке", "Music access"), 22, 700, lines = 2)
                 Gap(10)
-                Label(t("Для поиска на телефоне разрешите доступ к аудио. Отдельные файлы можно выбрать без разрешения.",
-                    "Allow audio access to scan your device. You can also pick files without granting access."),
-                    16, color = ink.sub, lines = 10)
+                Label(t("Для обновления медиатеки разрешите доступ к аудио.",
+                    "Allow audio access to refresh the library."), 16, color = ink.sub, lines = 6)
                 Gap(16)
-                OTGlassFloatingButton(t("Выбрать файлы", "Choose files"), G.Folder, Modifier.fillMaxWidth()) {
-                    dismiss(); d.files()
-                }
-                Gap(8)
                 OTGlassFloatingButton(t("Настройки", "Settings"), G.Gear, Modifier.fillMaxWidth(), false) {
                     dismiss()
                     vm.work {

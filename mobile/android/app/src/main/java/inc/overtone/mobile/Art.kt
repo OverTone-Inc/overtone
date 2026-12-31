@@ -76,39 +76,3 @@ fun Cover(track: Track?, modifier: Modifier, round: Int = 10) {
         }
     }
 }
-
-// One cached set of closed waveforms, drawn without any idle animation.
-@Composable
-fun Resonance(modifier: Modifier) {
-    val c = ink
-    Box(modifier.drawWithCache {
-        val w = min(size.width, size.height * 1.33f)
-        val center = Offset(size.width / 2, size.height / 2)
-        val rings = (0..105).map { ring ->
-            val t = ring / 105.0
-            Path().apply {
-                for (k in 0..192) {
-                    val a = k * PI / 96.0
-                    val radius = w * (.132 + .233*t + .045*sin(3*a + t*4.5) + .025*cos(2*a - t*3))
-                    val x = radius * cos(a) * 1.08
-                    val y = radius * sin(a) * .86
-                    val px = center.x + (x * .9 + y * .44).toFloat()
-                    val py = center.y + (y * .9 - x * .44).toFloat()
-                    if (k == 0) moveTo(px,py) else lineTo(px,py)
-                }
-                close()
-            }
-        }
-        val glow = Brush.radialGradient(listOf(c.accent.copy(.25f), c.accent.copy(.11f), Color.Transparent), center, min(w * .49f, size.height * .5f))
-        val overtones = if (c.light) listOf(0xFF5B2A88, 0xFF9A5AEA, 0xFFE15D56, 0xFFDF846B, 0xFF562D94, 0xFF5B2A88)
-            else listOf(0xFF8C62ED, 0xFFFFCEDA, 0xFFFF946E, 0xFFFFEAE3, 0xFFC1A6FF, 0xFF8C62ED)
-        val light = Brush.sweepGradient(overtones.map(::Color), center)
-        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(max(.82f, w * .0019f))
-        onDrawBehind {
-            drawRect(glow)
-            rings.forEachIndexed { i, path ->
-                drawPath(path, light, (.45f + .5f * sin(i * PI / 105).toFloat()), style = stroke)
-            }
-        }
-    })
-}

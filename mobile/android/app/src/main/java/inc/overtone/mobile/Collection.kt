@@ -33,9 +33,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun Avatar(size: Int) {
-    Box(Modifier.size(size.dp).background(ink.accent.copy(.22f), CircleShape), contentAlignment = Alignment.Center) {
-        if (pref.name.isBlank()) Glyph(G.Person, size / 2, ink.accent)
-        else Label(pref.name.take(1).uppercase(), size / 2, 700, ink.accent)
+    Box(Modifier.size(size.dp).background(Color.Black, CircleShape), contentAlignment = Alignment.Center) {
+        Glyph(G.Brand, size, Color.White)
     }
 }
 
@@ -80,7 +79,6 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                         }
                     }
                     Page.Profile -> OTGlassButton(G.Gear, Page.Settings.title()) { n.go(Page.Settings) }
-                    Page.Library, Page.Songs -> OTGlassButton(G.Plus, t("Добавить музыку", "Add music")) { n.panel = Panel.Import }
                     Page.Playlists -> OTGlassButton(G.Plus, t("Новый плейлист", "New playlist")) { n.selected = null; n.panel = Panel.Create }
                     Page.Mix -> OTGlassButton(G.Trash, t("Удалить плейлист", "Delete playlist")) { n.panel = Panel.Delete }
                     else -> Unit
@@ -90,8 +88,8 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
         if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = ink.accent, trackColor = ink.lift) }
         when (page) {
             Page.Home -> {
-                if (c.all.isEmpty()) item { Welcome(busy) }
-                else {
+                item { WaveHeader() }
+                if (c.all.isNotEmpty()) {
                     if (d.recent.isNotEmpty()) item { Shelf(Page.Recent, d.recent) }
                     if (c.likes.isNotEmpty()) item { Shelf(Page.Favorites, c.likes) }
                     if (albums.isNotEmpty()) item { Shelf(Page.Albums, albums.map { c.albums.getValue(it).first() }) }
@@ -111,7 +109,7 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                     LibraryLink(G.Albums, Page.Albums, albums.size)
                     LibraryLink(G.Songs, Page.Songs, c.all.size)
                     if (d.recent.isNotEmpty()) LibraryLink(G.History, Page.Recent, d.recent.size)
-                    if (c.all.isEmpty()) PickButtons(busy)
+                    if (c.all.isEmpty()) OfficialCollection()
                     else Section(t("Вся музыка", "All music")) { n.go(Page.Songs) }
                 }
                 items(min(10, c.all.size)) { i -> TrackRow(c.all[i], { d.play(c.all, i) }) }
@@ -133,7 +131,7 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                 val album = page == Page.Albums
                 val names = if (album) albums else artists
                 if (names.isEmpty()) item { Empty(G.Albums, page.title(),
-                    t("Добавьте музыку с тегами альбома и исполнителя.", "Add songs with album and artist tags.")) }
+                    t("Здесь появятся данные из тегов треков.", "Song tags appear here.")) }
                 items(names) { title ->
                     Group(title, (if (album) c.albums else c.artists).getValue(title), !album) {
                         n.go(if (album) Page.Album else Page.Artist, title)
@@ -141,6 +139,19 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                 }
             }
             Page.Songs, Page.Album, Page.Artist, Page.Mix, Page.Search, Page.Favorites, Page.Recent -> {
+                if (page == Page.Search && query.isNotBlank()) item {
+                    val context = LocalContext.current
+                    Row(Modifier.fillMaxWidth().clickable {
+                        openOfficial(context, musicUri(query), d.vm)
+                    }.padding(horizontal = 22.dp).heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(G.Search, 21, ink.accent)
+                        Gap(12)
+                        Label(t("Искать в Яндекс Музыке", "Search Yandex Music"), 16, 600,
+                            color = ink.accent, modifier = Modifier.weight(1f), lines = 2)
+                        Glyph(G.Arrow, 18, ink.sub)
+                    }
+                }
                 if (songs.isEmpty()) item {
                     when {
                         page == Page.Search && query.isNotBlank() -> Empty(G.Search, t("Ничего не найдено", "No results"),
@@ -153,9 +164,10 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
                             OTGlassFloatingButton(Page.Songs.title(), G.Songs, Modifier.padding(horizontal = 24.dp).fillMaxWidth()) { n.go(Page.Songs) }
                         }
                         else -> {
-                            Empty(G.Songs, t("Добавьте музыку", "Add music"),
-                                t("Выберите аудиофайлы или найдите музыку на телефоне.", "Choose audio files or scan your device."))
-                            PickButtons(busy)
+                            if (page == Page.Search) {
+                                Empty(G.Search, t("Найдите музыку", "Find music"),
+                                    t("Введите название трека, альбома или исполнителя.", "Enter a song, album or artist."))
+                            } else OfficialCollection()
                         }
                     }
                 } else {
@@ -195,36 +207,12 @@ fun Content(dest: Destination, scroll: LazyListState, bottom: Int) {
 }
 
 @Composable
-private fun Welcome(busy: Boolean) {
-    val h = LocalWindowInfo.current.containerSize.height / LocalDensity.current.density
-    val compact = h < 710 || LocalDensity.current.fontScale > 1.2f
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Gap(if (h > 810) 18 else 4)
-        Resonance(Modifier.fillMaxWidth().height((if (compact) h * .22f else h * .355f).coerceIn(116f, 355f).dp))
-        Gap(if (compact) 5 else 15)
-        Label(t("Ваша музыка", "Your music"), if (compact) 26 else 34, 700, modifier = Modifier.padding(horizontal = 20.dp), align = TextAlign.Center, lines = 2)
-        Gap(9)
-        Label(t(if (compact) "Слушайте офлайн без регистрации." else "Слушайте треки с телефона без интернета и регистрации.",
-            "Listen to music on your device, offline and without an account."), 17, color = ink.sub,
-            modifier = Modifier.widthIn(max = 370.dp).padding(horizontal = 26.dp), lines = 4, align = TextAlign.Center)
-        Gap(if (compact) 0 else 10)
-        PickButtons(busy)
-    }
-}
-
-@Composable
-private fun PickButtons(busy: Boolean) {
-    val d = desk
-    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        if (busy) Label(t("Ищем музыку…", "Looking for music…"), 17, 500)
-        else {
-            OTGlassFloatingButton(t(if (LocalDensity.current.fontScale > 1.15f) "Найти музыку" else "Найти на устройстве", "Scan device"), G.Scan,
-                Modifier.widthIn(max = 370.dp).fillMaxWidth(), onClick = d.scan)
-            Gap(12)
-            OTGlassFloatingButton(t("Выбрать файлы", "Choose files"), G.Folder,
-                Modifier.widthIn(max = 370.dp).fillMaxWidth(), false, d.files)
-        }
+private fun OfficialCollection() {
+    val context = LocalContext.current
+    val vm = desk.vm
+    OTGlassFloatingButton(t("Коллекция в Яндекс Музыке", "Collection in Yandex Music"), G.Arrow,
+        Modifier.padding(20.dp).fillMaxWidth(), primary = false) {
+        openOfficial(context, musicUri(), vm)
     }
 }
 

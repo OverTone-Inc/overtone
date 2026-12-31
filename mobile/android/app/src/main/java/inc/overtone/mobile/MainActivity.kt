@@ -83,7 +83,7 @@ enum class Page(val ru: String, val en: String) {
     @Composable fun title() = t(ru, en)
 }
 
-enum class Panel { Options, Add, Create, Rename, Queue, Import, Sleep, Erase, Delete, Forget, Denied }
+enum class Panel { Options, Add, Create, Rename, Queue, Sleep, Erase, Delete, Forget, Denied }
 data class Destination(val page: Page, val id: String = "")
 
 @Stable
@@ -137,7 +137,7 @@ class Nav {
 
 class Desk(val vm: Studio, val nav: Nav, val catalog: Catalog, val mixes: List<Mix>,
            val history: List<Listen>, val recent: List<Track>, val player: State<Playback>,
-           val scan: () -> Unit, val files: () -> Unit, val loadLyrics: (String) -> Unit,
+           val scan: (Boolean) -> Unit, val loadLyrics: (String) -> Unit,
            val importTheme: () -> Unit, val exportTheme: () -> Unit) {
     val audio get() = vm.audio
     val current get() = player.value.current?.let { catalog.index[it.uri] ?: it }
@@ -153,10 +153,11 @@ fun Overtone(vm: Studio, nav: Nav, prefs: Prefs, catalog: Catalog, mixes: List<M
     val app = LocalContext.current
     val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
         else Manifest.permission.READ_EXTERNAL_STORAGE
+    var startWave by rememberSaveable { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(RequestPermission()) {
-        if (it) vm.ingest() else nav.panel = Panel.Denied
+        if (it) vm.ingest(startWave) else nav.panel = Panel.Denied
+        startWave = false
     }
-    val picker = rememberLauncherForActivityResult(OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.ingest(it) }
     val words = rememberLauncherForActivityResult(OpenDocument()) { it?.let { vm.load(it, nav.lyricsTarget) } }
     val load = rememberLauncherForActivityResult(OpenDocument()) { it?.let { vm.load(it) } }
     val save = rememberLauncherForActivityResult(CreateDocument("application/json")) { it?.let(vm::export) }
@@ -165,10 +166,10 @@ fun Overtone(vm: Studio, nav: Nav, prefs: Prefs, catalog: Catalog, mixes: List<M
         else emptyList()
     }
     val d = remember(vm, nav, catalog, mixes, history, recent, player) {
-        Desk(vm, nav, catalog, mixes, history, recent, player, {
-            if (app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) vm.ingest()
-            else ask.launch(permission)
-        }, { picker.launch(arrayOf("audio/*", "application/ogg")) },
+        Desk(vm, nav, catalog, mixes, history, recent, player, { autoPlay ->
+            if (app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) vm.ingest(autoPlay)
+            else { startWave = autoPlay; ask.launch(permission) }
+        },
             { nav.lyricsTarget = it; words.launch(arrayOf("*/*")) },
             { load.launch(arrayOf("*/*")) }, { save.launch("Overtone.json") })
     }

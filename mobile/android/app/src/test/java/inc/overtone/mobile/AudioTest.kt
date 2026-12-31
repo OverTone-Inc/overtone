@@ -59,6 +59,16 @@ class AudioTest {
         assertFalse(store.hasQueue())
     }
 
+    @Test fun waveSurvivesAQueueCheckpoint() {
+        val store = PlaybackStore(RuntimeEnvironment.getApplication())
+        store.save(listOf(a.asItem(wave = true), b.asItem()),
+            Checkpoint(0, a.uri, 4000, false, Player.REPEAT_MODE_ALL, 1f))
+        val (items, position) = store.load()
+        assertTrue(items.first().mediaMetadata.extras!!.getBoolean("overtoneWave"))
+        assertFalse(items.last().mediaMetadata.extras!!.getBoolean("overtoneWave"))
+        assertEquals(Player.REPEAT_MODE_ALL, position.repeat)
+    }
+
     @Test fun replayRejectsNetworkUrisAndDamagedQueue() {
         val app = RuntimeEnvironment.getApplication()
         val store = PlaybackStore(app)

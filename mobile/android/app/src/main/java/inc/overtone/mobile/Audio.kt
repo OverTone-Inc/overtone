@@ -38,6 +38,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -52,6 +53,7 @@ import org.json.JSONObject
 data class Playback(
     val current: Track? = null,
     val playing: Boolean = false,
+    val wave: Boolean = false,
     val position: Long = 0,
     val duration: Long = 0,
     val queue: List<Track> = emptyList(),
@@ -66,16 +68,18 @@ data class Playback(
 )
 
 // Use the same ID in MediaStore/SAF, the session, the queue and the library.
-internal fun Track.asItem(): MediaItem {
+internal fun Track.asItem(wave: Boolean = false): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(title).setArtist(artist).setAlbumTitle(album)
         .setDurationMs(duration.coerceAtLeast(0))
         .setArtworkUri(art?.let { Uri.fromFile(File(it)) })
         .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-        .setExtras(Bundle().apply { putBoolean("favorite", favorite) })
+        .setExtras(Bundle().apply { putBoolean("favorite", favorite); putBoolean("overtoneWave", wave) })
         .build()
     return MediaItem.Builder().setMediaId(uri).setUri(uri).setMediaMetadata(metadata).build()
 }
+
+private fun MediaItem?.isWave() = this?.mediaMetadata?.extras?.getBoolean("overtoneWave") == true
 
 internal fun MediaItem.asTrack(): Track = with(mediaMetadata) {
     Track(mediaId, title?.toString().orEmpty(), artist?.toString().orEmpty(),
@@ -208,7 +212,7 @@ class Audio(context: Context) : Player.Listener, MediaController.Listener {
         val current = queue.getOrNull(index)
         playback.value = old.copy(
             current = current, queue = queue, index = index,
-            playing = player.isPlaying,
+            playing = player.isPlaying, wave = player.currentMediaItem.isWave(),
             position = player.currentPosition.coerceAtLeast(0L),
             duration = player.duration.takeIf { it > 0 } ?: current?.duration ?: 0L,
             shuffle = player.shuffleModeEnabled, repeat = player.repeatMode
@@ -240,9 +244,23 @@ class Audio(context: Context) : Player.Listener, MediaController.Listener {
         play()
     }
 
+    fun wave(tracks: List<Track>, history: List<Listen>) = send {
+        val recent = listOfNotNull(currentMediaItem?.mediaId)
+        val items = withContext(Dispatchers.Default) {
+            waveBatch(tracks, history, recent).map { it.asItem(wave = true) }
+        }
+        if (items.isEmpty()) return@send
+        shuffleModeEnabled = false
+        repeatMode = Player.REPEAT_MODE_ALL
+        setMediaItems(items, 0, 0)
+        prepare()
+        play()
+    }
+
     fun play(tracks: List<Track>, index: Int) = send {
         if (index !in tracks.indices) return@send
         val items = withContext(Dispatchers.Default) { tracks.map { it.asItem() } }
+        if (currentMediaItem.isWave()) repeatMode = Player.REPEAT_MODE_OFF
         setMediaItems(items, index, 0)
         prepare()
         play()
@@ -369,7 +387,7 @@ internal class PlaybackStore(private val app: Context) {
                     val t = media.asTrack()
                     rows.put(JSONObject().put("uri", t.uri).put("title", t.title)
                         .put("artist", t.artist).put("album", t.album).put("duration", t.duration)
-                        .put("art", t.art).put("favorite", t.favorite))
+                        .put("wave", media.isWave()).put("art", t.art).put("favorite", t.favorite))
                 }
                 stream.write(rows.toString().toByteArray())
                 file.finishWrite(stream)
@@ -393,7 +411,7 @@ internal class PlaybackStore(private val app: Context) {
                 if (Uri.parse(uri).scheme != "content") continue
                 add(Track(uri, r.optString("title"), r.optString("artist"), r.optString("album"),
                     r.optLong("duration"), r.optString("art").ifEmpty { null },
-                    r.optBoolean("favorite")).asItem())
+                    r.optBoolean("favorite")).asItem(r.optBoolean("wave")))
             }
         }
         val id = p.getString("uri", null)
@@ -647,6 +665,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
     override fun onEvents(player: Player, events: Player.Events) {
         if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
                 Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+            extendWave()
             listen(events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION))
             updateRamp()
             checkpoint()
@@ -662,6 +681,33 @@ class PlaybackService : MediaSessionService(), Player.Listener {
                     checkpoint()
                 }
             }
+        }
+    }
+
+    private var refill: Job? = null
+
+    private fun extendWave() {
+        val last = player.mediaItemCount - 1
+        if (!player.isPlaying || last < 0 || player.currentMediaItemIndex != last ||
+            !player.currentMediaItem.isWave() || player.repeatMode != Player.REPEAT_MODE_ALL ||
+            player.shuffleModeEnabled || refill?.isActive == true) return
+        val recent = (maxOf(0, last - 5)..last).map { player.getMediaItemAt(it).mediaId }
+        val snapshot = player.currentTimeline
+        val includeHistory = stats
+        refill = scope.launch {
+            val next = runCatching {
+                withContext(Dispatchers.IO) {
+                    val db = Library.get(applicationContext)
+                    val tracks = db.tracks.first()
+                    val heard = if (includeHistory) db.history.first() else emptyList()
+                    waveBatch(tracks, heard, recent).map { it.asItem(wave = true) }
+                }
+            }.getOrNull() ?: return@launch
+            if (next.size < 2 || snapshot != player.currentTimeline ||
+                player.currentMediaItemIndex != last || player.repeatMode != Player.REPEAT_MODE_ALL ||
+                player.shuffleModeEnabled || !player.currentMediaItem.isWave()) return@launch
+            player.addMediaItems(next)
+            if (last > 23) player.removeMediaItems(0, last - 23)
         }
     }
 

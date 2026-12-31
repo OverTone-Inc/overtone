@@ -134,7 +134,7 @@ class VisualTest {
 
     private fun select(index: Int) {
         val song = tracks[index]
-        playback.value = Playback(song, true, 68000, song.duration, tracks, index, volume = .7f)
+        playback.value = Playback(current = song, playing = true, position = 68000, duration = song.duration, queue = tracks, index = index, volume = .7f)
     }
 
     private fun mount(empty: Boolean = false, scale: Float = 1f) {
@@ -217,6 +217,10 @@ class VisualTest {
             select(0)
         }
         shot("home")
+        ui.runOnIdle { playback.value = playback.value.copy(wave = true) }
+        ui.onNodeWithText("Обновить волну").assertIsDisplayed()
+        shot("wave")
+        ui.runOnIdle { playback.value = playback.value.copy(wave = false) }
         tab(Page.Search)
         ui.onNode(hasSetTextAction()).performTextInput("свет")
         ui.waitUntil(5000) { ui.onAllNodesWithText("Дальний свет").fetchSemanticsNodes().isNotEmpty() }
