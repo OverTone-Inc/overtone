@@ -190,7 +190,7 @@ def main():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(ROOT/"site/assets",DIST/"assets")
-    shutil.copy2(ROOT/"assets/icons/overtone-app-64.png",DIST/"assets/logo.png")
+    shutil.copy2(ROOT/"assets/icons/overtone-app-256.png",DIST/"assets/logo.png")
     for name in ("desktop.webp", "addons.webp"):
         shot = ROOT / "site/screens" / name
         if shot.is_file():

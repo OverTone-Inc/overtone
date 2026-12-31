@@ -283,6 +283,11 @@ fn notifier() -> Arc<dyn Fn() + Send + Sync> {"""),
     }
 
     if App.mini: MiniPlayer {"""))
+    # Linux window icon and packaged desktop icons use the same Overtone mark.
+    for size in (16, 32, 48, 64, 128, 256):
+        shutil.copy2(ROOT / "assets/icons" / f"overtone-app-{size}.png",
+                     target / "packaging/icons" / f"{size}.png")
+    shutil.copy2(ROOT / "assets/icons/overtone.svg", target / "icons/app.svg")
     for source, dest in PREPARED_FILES.items():
         shutil.copy2(runtime / source, target / dest)
 
